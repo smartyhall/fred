@@ -169,6 +169,42 @@
     ],
     "isolation": "Each assignment uses a separate branch, worktree, working files, and build directory. The Gradle user cache may be shared."
   },
+  "findings": [
+    {
+      "id": "FRED-000-F001",
+      "title": "Windows newline sensitivity",
+      "status": "open; LF checkout workaround verified",
+      "owner": "repository line-ending hardening in a later assignment",
+      "affectedTests": [
+        "freenet.client.filter.M3UFilterTest.testSuiteTest",
+        "freenet.clients.http.utils.PebbleUtilsTest.addChildAddsCorrectlyEvaluatedSimpleTemplateToHtmlNode"
+      ]
+    },
+    {
+      "id": "FRED-000-F002",
+      "title": "Gradle distribution checksum verification not configured",
+      "status": "open; wrapper JAR SHA-256 recorded, distributionSha256Sum absent",
+      "owner": "FRED-001"
+    },
+    {
+      "id": "FRED-000-F003",
+      "title": "Jakarta Activation dependency verification failure in CI not reproduced locally",
+      "status": "open; suspected runner-specific condition",
+      "owner": "FRED-001"
+    },
+    {
+      "id": "FRED-000-F004",
+      "title": "JaCoCo dependency verification blocks coverage",
+      "status": "open; no valid coverage measurement",
+      "owner": "FRED-001"
+    },
+    {
+      "id": "FRED-000-F005",
+      "title": "DNSRequesterTest baseline failures",
+      "status": "open; 14 of 1,401 tests fail",
+      "owner": "FRED-002"
+    }
+  ],
   "expectedBaseline": {
     "testClasses": 170,
     "tests": 1401,

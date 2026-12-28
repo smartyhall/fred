@@ -254,31 +254,118 @@ Preserve reports after a run because the next test run replaces them.
 Windows `cmd.exe`/PowerShell equivalents use `.\gradlew.bat` with the same
 arguments.
 
-## 7. Known baseline failures and limitations
+## 7. Known baseline findings and limitations
 
-### DNSRequesterTest failures
+Findings recorded by FRED-000 use IDs `FRED-000-F001` to `FRED-000-F005`.
+Each finding separates **observed** evidence from a **suspected** cause. An
+unconfirmed cause is not a fact.
 
-Eleven failures are Mockito setup failures
-(`MockitoException` -> `IllegalStateException` -> `IllegalAccessException`).
-Three are assertion failures caused by the failed mocks. Fred uses Mockito
-2.28.2 with Byte Buddy 1.9.10, which is not compatible with Java 17 reflection
-rules. This is a known repository dependency issue, reserved for FRED-002.
+### FRED-000-F001 — Windows newline sensitivity
 
-### CRLF-only test failures
+**Status:** Root cause not fixed in the repository. The LF workaround is
+verified. Do not modify tests, production code, or `.gitattributes` in an
+environment assignment.
 
-A CRLF checkout adds two failures:
+**Observed:** With a CRLF working tree, the full suite has 16 failures. Two are
+newline failures that do not occur with an LF checkout:
 
-- `M3UFilterTest.testSuiteTest`
-- `PebbleUtilsTest.addChildAddsCorrectlyEvaluatedSimpleTemplateToHtmlNode`
+1. `freenet.client.filter.M3UFilterTest.testSuiteTest`
+   - Test source: `test/freenet/client/filter/M3UFilterTest.java` (comparison
+     at line 42, `ComparisonFailure`).
+   - Fixtures: `test/freenet/client/filter/m3u/safe.m3u`,
+     `test/freenet/client/filter/m3u/safe_madesafe.m3u`,
+     `test/freenet/client/filter/m3u/unsafe.m3u`, and
+     `test/freenet/client/filter/m3u/unsafe_madesafe.m3u`.
+   - Observed line endings: the filter output uses LF (`\n`), while the
+     expected fixture loaded from the CRLF checkout uses CRLF (`\r\n`).
+   - Expected line endings: LF (`\n`) in the fixtures and in the filtered
+     output.
 
-They disappear with an LF checkout. Treat them as environment problems, not
-baseline failures.
+2. `freenet.clients.http.utils.PebbleUtilsTest.addChildAddsCorrectlyEvaluatedSimpleTemplateToHtmlNode`
+   - Test source: `test/freenet/clients/http/utils/PebbleUtilsTest.java`
+     (assertion at line 21).
+   - Fixture: `test/freenet/clients/http/templates/pebble-utils-test-simple.html`.
+   - Observed line endings: rendered output is `Test!\r\n` (CRLF).
+   - Expected line endings: the assertion expects `Test!\n` (LF). The
+     template file is stored in Git with LF.
 
-### Coverage verification failure
+After setting repository-local `core.autocrlf=false` and using an LF working
+tree, both tests pass. `git ls-files --eol` reports `i/lf w/lf` for both test
+sources and both fixtures. The full suite then shows only the 14
+`DNSRequesterTest` failures described in `FRED-000-F005`.
 
-The research workflow applies a temporary Gradle init script with JaCoCo
-0.8.13. At the FRED-000 base revision, `test` fails before executing tests with
-strict dependency verification for four artifacts:
+**Suspected cause:** On a checkout with newline conversion enabled, LF blobs are
+written as CRLF in the working tree. The tests compare LF literals or LF filter
+output against file content read from the working tree. The repository has no
+`.gitattributes` rule to force LF. The exact conversion path is suspected, not
+proven; the newline content difference itself is observed.
+
+**Reproduction:** Use a CRLF working tree (for example, a checkout with
+`core.autocrlf=true`), then run:
+
+```sh
+git config --local core.autocrlf false
+./gradlew --no-daemon --console=plain test \
+  --tests 'freenet.client.filter.M3UFilterTest' \
+  --tests 'freenet.clients.http.utils.PebbleUtilsTest'
+```
+
+**Workaround:** Set `core.autocrlf=false` at repository scope before creating
+worktrees, and confirm `i/lf w/lf` line endings. If a worktree still has CRLF,
+preserve or commit its changes first, then recreate it. The underlying
+repository issue remains unresolved until a later assignment adds line-ending
+enforcement or normalizes input in tests.
+
+### FRED-000-F002 — Gradle distribution checksum verification
+
+**Observed:** `gradle/wrapper/gradle-wrapper.properties` sets
+`distributionUrl` for Gradle `8.14.5` and `validateDistributionUrl=true`, but it
+has no `distributionSha256Sum` entry. This contradicts `README.md`, which states
+that checksum verification of the downloaded Gradle archive is configured.
+
+Two different checks must not be confused:
+
+- **Wrapper JAR file identity:** the checked-in
+  `gradle/wrapper/gradle-wrapper.jar` has its SHA-256 recorded in
+  `environment-manifest.json` (`7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172`).
+  This identifies the repository file. It does not authenticate the Gradle
+distribution download.
+- **Gradle distribution checksum verification:** the wrapper does not check the
+  SHA-256 of the downloaded `gradle-8.14.5-bin.zip` because
+  `distributionSha256Sum` is absent. `validateDistributionUrl=true` only checks
+  the download URL.
+
+The wrapper download and `--version` succeeded. The published SHA-256 for the
+Gradle 8.14.5 binary distribution is
+`6f74b601422d6d6fc4e1f9a1ab6522f642c2fdcbc15ae33ebd30ba3d7198e854`
+(informational; not configured in this repository).
+
+**Status:** Recorded for FRED-001. Do not change the wrapper properties in an
+environment assignment.
+
+### FRED-000-F003 — Jakarta Activation dependency verification
+
+**Observed:** In GitHub Actions run 3 (`52338046924`), the plain `test-baseline`
+job rejected `jakarta.activation-api-2.1.4.jar` and
+`jakarta.activation-api-2.1.4.pom` during `compileTestJava`, with strict
+dependency verification active. At the same base revision, local strict
+compilation (`--dependency-verification=strict compileJava compileTestJava`)
+passed. The checked-in dependency verification metadata contains SHA-256 values
+that match the downloaded JAR and POM. The CI failure was not reproduced
+locally.
+
+**Suspected cause:** A runner-specific verification condition, such as a
+difference in repository resolution or artifact metadata on the CI runner. This
+cause is unconfirmed.
+
+**Status:** Unresolved reproducibility finding for FRED-001. Do not weaken
+dependency verification.
+
+### FRED-000-F004 — JaCoCo dependency verification blocks coverage
+
+**Observed:** The research workflow applies a temporary Gradle init script with
+JaCoCo `0.8.13`. At the FRED-000 base revision, `test` fails before tests run
+because strict dependency verification rejects four artifacts:
 
 - `org.jacoco.agent-0.8.13.jar`
 - `org.jacoco.agent-0.8.13.pom`
@@ -286,17 +373,30 @@ strict dependency verification for four artifacts:
 - `ow2-1.5.1.pom` (`org.ow2:ow2:1.5.1`)
 
 `jacocoTestReport` exits successfully but is skipped and produces no valid
-coverage data. Do not disable verification. FRED-001 owns dependency
-verification and coverage infrastructure.
+coverage data. No line or branch coverage measurement exists for this baseline.
 
-### Jakarta Activation verification observation
+**Status:** Reserve remediation for FRED-001. Do not disable dependency
+verification.
 
-CI run 3 (`52338046924`) rejected `jakarta.activation-api-2.1.4.jar` and its POM
-during `compileTestJava` on the plain job. At the same base revision, local
-strict compilation passed, and the checked-in metadata contains matching
-SHA-256 values for both files. The CI failure was not reproduced locally. Its
-exact cause remains unresolved; treat it as a runner-specific verification
-condition and investigate it in FRED-001 without weakening verification.
+### FRED-000-F005 — DNSRequesterTest baseline failures
+
+**Observed:** The full existing test suite at the base revision reports:
+
+- 170 test classes and 1,401 tests.
+- 14 failures, 0 errors, 0 skipped.
+- All 14 failures are in `freenet.node.DNSRequesterTest`.
+- 11 failures are Mockito setup failures with the chain
+  `MockitoException` -> `IllegalStateException` -> `IllegalAccessException`.
+- 3 failures are assertion failures caused by the failed mocks.
+
+A focused run of `DNSRequesterTest` reports 16 tests and 14 failures.
+
+**Suspected cause:** Mockito 2.28.2 with Byte Buddy 1.9.10 is not compatible
+with Java 17 reflection rules. The dependency versions and failure chain are
+observed; the exact internal cause is suspected.
+
+**Status:** Reserve root-cause investigation and remediation for FRED-002. Do
+not fix this in an environment assignment.
 
 ### Deferred optional tooling
 
