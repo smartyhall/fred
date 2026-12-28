@@ -1,0 +1,54 @@
+name: Fred test baseline
+on:
+  push:
+    branches: [research/test-baseline]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/wrapper-validation@v6
+      - name: Configure coverage instrumentation
+        run: |
+          cat > "$RUNNER_TEMP/coverage.gradle" <<'EOF'
+          allprojects {
+              plugins.withId('java') {
+                  apply plugin: 'jacoco'
+                  jacoco { toolVersion = '0.8.13' }
+                  tasks.named('jacocoTestReport') {
+                      reports {
+                          xml.required = true
+                          html.required = true
+                      }
+                  }
+              }
+          }
+          EOF
+      - name: Execute existing tests
+        timeout-minutes: 95
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --console=plain --stacktrace -I "$RUNNER_TEMP/coverage.gradle" test 2>&1 | tee test-baseline.log
+      - name: Generate coverage report
+        if: always()
+        timeout-minutes: 10
+        run: ./gradlew --no-daemon --console=plain -I "$RUNNER_TEMP/coverage.gradle" jacocoTestReport
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fred-test-baseline
+          path: |
+            test-baseline.log
+            **/build/test-results/**
+            **/build/reports/tests/**
+            **/build/reports/jacoco/**
+          if-no-files-found: warn
