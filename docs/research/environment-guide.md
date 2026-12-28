@@ -31,6 +31,10 @@ bash docs/research/check-environment.sh
 ```
 
 Add `--with-gradle` to also run the Gradle wrapper version check.
+Use `--repo-root DIR` to validate a different Git worktree; see Section 5.
+The checker validates all five LF-sensitive fixtures (four M3U fixtures and the
+Pebble template) by byte-level inspection with Python 3. It reports PASS only
+when every fixture is present, readable, and free of carriage-return bytes.
 
 | Tool | Requirement |
 | --- | --- |
@@ -68,7 +72,7 @@ them:
 ### Java 17
 
 Point `JAVA17_HOME` at the JDK 17 installation and select it per shell. Do not
-change the system-wide Java default.
+change the system-wide Java default. Use the syntax for your shell.
 
 Git Bash or POSIX shell:
 
@@ -78,16 +82,40 @@ export JAVA_HOME="${JAVA17_HOME:?Set JAVA17_HOME to the JDK 17 directory}"
 ./gradlew --no-daemon --console=plain --version
 ```
 
-Windows `cmd.exe` or PowerShell:
+Windows Command Prompt (`cmd.exe`):
 
 ```bat
 set "JAVA_HOME=%JAVA17_HOME%"
+"%JAVA_HOME%\bin\java" -version
+.\gradlew.bat --no-daemon --console=plain --version
+```
+
+Windows PowerShell:
+
+```powershell
+$env:JAVA_HOME = $env:JAVA17_HOME
+& "$env:JAVA_HOME\bin\java" -version
 .\gradlew.bat --no-daemon --console=plain --version
 ```
 
 Use `.\gradlew.bat` from `cmd.exe`/PowerShell. Some Windows hosts set
 `NoDefaultCurrentDirectoryInExePath=1`, so a bare `gradlew.bat` is not found.
 In Git Bash, `./gradlew` works and is used in the commands below.
+
+Explicit `JAVA17_HOME` and `FRED_JAVA17_HOME` values are validated when set:
+
+- A missing directory, a directory without `bin/java`, and a JDK with a major
+  version other than 17 each produce a clear `WARN` diagnostic.
+- Automatic discovery continues after an invalid explicit value. It checks
+  `JAVA_HOME`, `java` on `PATH`, and standard install directories such as
+  `$HOME/tools/jdk-17*` and `/usr/lib/jvm/*17*`.
+- Successful validation of an explicit variable is reported separately from
+  successful automatic discovery. A fallback discovery does not hide the
+  invalid explicit value.
+- If no usable JDK 17 exists, the check fails with exit status 1.
+- The `JAVA_HOME` correction message uses the verified JDK 17 path. It never
+  recommends an invalid `JAVA17_HOME` value. For `cmd.exe` and PowerShell, use
+  the commands above.
 
 If `JAVA17_HOME` is not inherited by a new shell, set it explicitly for that
 shell. The host-specific qualification report records the installed JDK 17
@@ -115,6 +143,15 @@ Both files must show `i/lf` and `w/lf`. If a clean worktree still has CRLF, do
 not discard work: preserve or commit changes first, then recreate that worktree
 after `core.autocrlf=false` is set. New worktrees inherit the repository-local
 setting.
+
+The environment checker validates all five LF-sensitive fixtures by byte-level
+inspection: `test/freenet/client/filter/m3u/safe.m3u`,
+`test/freenet/client/filter/m3u/safe_madesafe.m3u`,
+`test/freenet/client/filter/m3u/unsafe.m3u`,
+`test/freenet/client/filter/m3u/unsafe_madesafe.m3u`, and
+`test/freenet/clients/http/templates/pebble-utils-test-simple.html`. It fails on
+CRLF, mixed LF and CRLF, unexpected carriage-return bytes, and missing or
+unreadable fixtures. The checker only reads these files.
 
 ### GitHub access
 
@@ -180,6 +217,23 @@ git worktree add -b research/fred-002-mockito-dnsrequester \
 
 Do not start FRED-001 or FRED-002 until their assignments are issued. The
 commands above are the prepared procedure.
+
+### Checking another worktree
+
+Run the checker from the primary checkout with `--repo-root` to validate an
+assignment worktree that does not contain the checker. Without `--repo-root`,
+the script validates the repository that contains the script, not the caller's
+current directory.
+
+```sh
+bash docs/research/check-environment.sh \
+  --repo-root "$FRED_RESEARCH_ROOT/worktrees/FRED-001"
+```
+
+Add `--with-gradle` to include the wrapper check. Do not run the script from the
+primary checkout and assume it validates a different worktree. If a worktree
+already contains `docs/research/check-environment.sh`, running that copy
+validates that worktree.
 
 Rules for each worktree:
 
@@ -263,7 +317,10 @@ unconfirmed cause is not a fact.
 ### FRED-000-F001 — Windows newline sensitivity
 
 **Status:** Root cause not fixed in the repository. The LF workaround is
-verified. Do not modify tests, production code, or `.gitattributes` in an
+verified. The FRED-000R checker detects CRLF, mixed line endings, and
+unexpected CR bytes in all five fixtures, but that detection does not fix the
+repository-wide issue. Repository-level line-ending remediation is reserved for
+FRED-003. Do not modify tests, production code, or `.gitattributes` in an
 environment assignment.
 
 **Observed:** With a CRLF working tree, the full suite has 16 failures. Two are
@@ -398,11 +455,32 @@ observed; the exact internal cause is suspected.
 **Status:** Reserve root-cause investigation and remediation for FRED-002. Do
 not fix this in an environment assignment.
 
+### FRED-000Q follow-up findings
+
+Independent qualification of FRED-000 recorded four findings. Their
+dispositions are:
+
+- **FRED-000Q-F001 — CRLF fixture detection false negative:** remediated in
+  FRED-000R. The checker now inspects all five LF-sensitive fixtures at byte
+  level with Python 3 and fails on CRLF, mixed line endings, lone CR bytes, or
+  missing/unreadable fixtures. The repository-wide issue `FRED-000-F001`
+  remains open and is reserved for FRED-003.
+- **FRED-000Q-F002 — invalid `JAVA17_HOME` silently ignored:** remediated in
+  FRED-000R. Explicit `JAVA17_HOME` and `FRED_JAVA17_HOME` values are validated
+  and diagnosed. Automatic discovery is preserved as a documented fallback,
+  and the `JAVA_HOME` correction message uses the verified JDK 17 path.
+- **FRED-000Q-F003 — baseline workflow does not trigger on pull requests:**
+  assigned to FRED-001. Not changed in FRED-000R.
+- **FRED-000Q-F004 — outdated Gradle documentation links:** assigned to
+  FRED-001 alongside the FRED-000-F002 wrapper checksum discrepancy. Not
+  changed in FRED-000R.
+
 ### Deferred optional tooling
 
 Wireshark/TShark, Graphviz, SQLite CLI, and XML command-line utilities are not
 installed. They are not required for the baseline build or tests. Install them
-only when an assignment needs them.
+only when an assignment needs them. JDK `javadoc` is a required qualified JDK
+17 tool; extra documentation generators are deferred.
 
 ## 8. Evidence and artifact management
 
@@ -432,8 +510,10 @@ required build metadata on the assignment branch. Do not commit `build/`,
 5. Confirm LF checkout:
    `git ls-files --eol test/freenet/client/filter/M3UFilterTest.java`.
 6. Run `bash docs/research/check-environment.sh` (add `--with-gradle` to test the
-   wrapper). From a worktree that does not yet contain this guide, run the script
-   from the primary checkout or pass its path.
+   wrapper). From a worktree that does not yet contain the checker, run the
+   primary checkout's script with `--repo-root "$(git rev-parse --show-toplevel)"`;
+   running the primary script without `--repo-root` validates the primary
+   checkout instead.
 7. Verify GitHub access with `gh auth status`.
 8. Create a unique evidence directory before building or testing.
 9. Report exact commands, exit statuses, durations, test counts, and limitations.

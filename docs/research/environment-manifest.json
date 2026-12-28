@@ -102,7 +102,7 @@
       "jstack",
       "jshell"
     ],
-    "bundledOptionalTools": ["jfr", "javadoc"],
+    "bundledOptionalTools": ["jfr"],
     "secondaryJdk": {
       "majorVersion": 21,
       "status": "optional",
@@ -136,11 +136,47 @@
   "gitConfiguration": {
     "core.autocrlf": "false (repository-local; required for LF-sensitive test fixtures)"
   },
+  "environmentCheck": {
+    "script": "docs/research/check-environment.sh",
+    "options": ["--with-gradle", "--repo-root DIR", "--help"],
+    "repoRootBehavior": "Validates the worktree that contains the script by default. Use --repo-root DIR to validate another worktree. Running the script from the primary checkout without --repo-root does not validate a different worktree.",
+    "fixtureValidation": {
+      "method": "Byte-level inspection with Python 3",
+      "failureConditions": [
+        "CRLF line endings",
+        "Mixed LF and CRLF line endings",
+        "Unexpected carriage-return bytes, including lone CR",
+        "Missing fixture",
+        "Unreadable fixture or inspection error",
+        "Python 3 unavailable (validation is failed, not skipped)"
+      ],
+      "neverModifiesFixtures": true,
+      "fixtures": [
+        "test/freenet/client/filter/m3u/safe.m3u",
+        "test/freenet/client/filter/m3u/safe_madesafe.m3u",
+        "test/freenet/client/filter/m3u/unsafe.m3u",
+        "test/freenet/client/filter/m3u/unsafe_madesafe.m3u",
+        "test/freenet/clients/http/templates/pebble-utils-test-simple.html"
+      ]
+    },
+    "java17Policy": {
+      "explicitVariables": ["JAVA17_HOME", "FRED_JAVA17_HOME"],
+      "explicitValidation": "Each set variable is validated. Missing directories, directories without bin/java, and JDKs with a major version other than 17 produce a clear WARN diagnostic.",
+      "fallbackDiscovery": "After an invalid explicit variable, automatic discovery continues through JAVA_HOME, java on PATH, and standard JDK 17 install locations. Discovery success is reported separately from explicit variable validation.",
+      "javaHomeGuidance": "Correction messages use the verified JDK 17 path and never recommend an invalid JAVA17_HOME value.",
+      "noUsableJdk17": "The check fails with a nonzero exit status."
+    }
+  },
   "environmentVariables": [
     {
       "name": "JAVA17_HOME",
       "required": true,
-      "purpose": "Path to the JDK 17 installation; used to set JAVA_HOME per shell"
+      "purpose": "Path to the JDK 17 installation; validated when set and used to set JAVA_HOME per shell"
+    },
+    {
+      "name": "FRED_JAVA17_HOME",
+      "required": false,
+      "purpose": "Alternative JDK 17 path; validated when set"
     },
     {
       "name": "JAVA_HOME",
@@ -173,8 +209,8 @@
     {
       "id": "FRED-000-F001",
       "title": "Windows newline sensitivity",
-      "status": "open; LF checkout workaround verified",
-      "owner": "repository line-ending hardening in a later assignment",
+      "status": "open; LF checkout workaround verified; checker detects CRLF/mixed/CR correctly in FRED-000R, repository issue unresolved",
+      "owner": "FRED-003 (repository-level line-ending remediation)",
       "affectedTests": [
         "freenet.client.filter.M3UFilterTest.testSuiteTest",
         "freenet.clients.http.utils.PebbleUtilsTest.addChildAddsCorrectlyEvaluatedSimpleTemplateToHtmlNode"
@@ -205,6 +241,36 @@
       "owner": "FRED-002"
     }
   ],
+  "qualificationFindings": [
+    {
+      "id": "FRED-000Q-F001",
+      "title": "Environment check LF-fixture detection false negative on Windows Git Bash",
+      "severity": "MEDIUM",
+      "status": "remediated in FRED-000R; byte-level validation of all five fixtures",
+      "owner": "FRED-000R"
+    },
+    {
+      "id": "FRED-000Q-F002",
+      "title": "Invalid JAVA17_HOME silently ignored when auto-discovery finds another JDK 17",
+      "severity": "LOW",
+      "status": "remediated in FRED-000R; explicit validation warnings, automatic fallback, and failure when no JDK 17 exists",
+      "owner": "FRED-000R"
+    },
+    {
+      "id": "FRED-000Q-F003",
+      "title": "Baseline workflow does not run on pull requests",
+      "severity": "MEDIUM",
+      "status": "deferred; not implemented in FRED-000R",
+      "owner": "FRED-001"
+    },
+    {
+      "id": "FRED-000Q-F004",
+      "title": "Documentation references a different Gradle patch version",
+      "severity": "LOW",
+      "status": "deferred; not implemented in FRED-000R; handle alongside FRED-000-F002 wrapper checksum discrepancy",
+      "owner": "FRED-001"
+    }
+  ],
   "expectedBaseline": {
     "testClasses": 170,
     "tests": 1401,
@@ -231,12 +297,6 @@
       "command": "jfr",
       "status": "bundled-with-jdk",
       "purpose": "Runtime diagnostics"
-    },
-    {
-      "name": "javadoc",
-      "command": "javadoc",
-      "status": "bundled-with-jdk",
-      "purpose": "Local documentation generation"
     },
     {
       "name": "Wireshark/TShark",
