@@ -7,6 +7,10 @@ permissions:
   contents: read
 jobs:
   baseline:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [plain, coverage]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -17,13 +21,14 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/wrapper-validation@v6
       - name: Configure coverage instrumentation
+        if: matrix.mode == 'coverage'
         run: |
           cat > "$RUNNER_TEMP/coverage.gradle" <<'EOF'
-          allprojects {
-              plugins.withId('java') {
-                  apply plugin: 'jacoco'
-                  jacoco { toolVersion = '0.8.13' }
-                  tasks.named('jacocoTestReport') {
+          allprojects { p ->
+              p.pluginManager.withPlugin('java') {
+                  p.pluginManager.apply('jacoco')
+                  p.extensions.getByName('jacoco').toolVersion = '0.8.13'
+                  p.tasks.named('jacocoTestReport') {
                       reports {
                           xml.required = true
                           html.required = true
@@ -36,16 +41,20 @@ jobs:
         timeout-minutes: 95
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --console=plain --stacktrace -I "$RUNNER_TEMP/coverage.gradle" test 2>&1 | tee test-baseline.log
+          args=()
+          if [[ "${{ matrix.mode }}" == coverage ]]; then
+            args+=(-I "$RUNNER_TEMP/coverage.gradle")
+          fi
+          ./gradlew --no-daemon --console=plain --stacktrace "${args[@]}" test 2>&1 | tee test-baseline.log
       - name: Generate coverage report
-        if: always()
+        if: always() && matrix.mode == 'coverage'
         timeout-minutes: 10
         run: ./gradlew --no-daemon --console=plain -I "$RUNNER_TEMP/coverage.gradle" jacocoTestReport
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: fred-test-baseline
+          name: fred-test-baseline-${{ matrix.mode }}
           path: |
             test-baseline.log
             **/build/test-results/**
