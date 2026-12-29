@@ -25,7 +25,10 @@
     },
     {
       "name": "Python 3",
-      "commands": ["python3", "python"],
+      "commands": [
+        "python3",
+        "python"
+      ],
       "minimumVersion": "3.8",
       "purpose": "JSON, XML, checksum, and report helpers"
     },
@@ -52,7 +55,10 @@
     },
     {
       "name": "SHA-256 utility",
-      "commands": ["sha256sum", "shasum"],
+      "commands": [
+        "sha256sum",
+        "shasum"
+      ],
       "purpose": "Checksum verification"
     },
     {
@@ -62,7 +68,11 @@
     },
     {
       "name": "ZIP creator",
-      "commands": ["zip", "7z", "7za"],
+      "commands": [
+        "zip",
+        "7z",
+        "7za"
+      ],
       "purpose": "ZIP creation and inspection"
     },
     {
@@ -102,7 +112,9 @@
       "jstack",
       "jshell"
     ],
-    "bundledOptionalTools": ["jfr"],
+    "bundledOptionalTools": [
+      "jfr"
+    ],
     "secondaryJdk": {
       "majorVersion": 21,
       "status": "optional",
@@ -122,23 +134,29 @@
       "compile": "./gradlew --no-daemon --console=plain --dependency-verification=strict compileJava compileTestJava",
       "focusedPassingTest": "./gradlew --no-daemon --console=plain test --tests 'freenet.crypt.HashTest'",
       "focusedKnownFailingTest": "./gradlew --no-daemon --console=plain test --tests 'freenet.node.DNSRequesterTest'",
-      "fullSuite": "./gradlew --no-daemon --console=plain test"
+      "fullSuite": "./gradlew --no-daemon --console=plain test",
+      "coverageEnabledTest": "./gradlew --no-daemon --console=plain --dependency-verification=strict -I docs/research/fred-001-build-integrity/coverage.gradle test",
+      "coverageReport": "bash docs/research/fred-001-build-integrity/generate-coverage-report.sh"
     },
     "windowsCommandPrefix": ".\\gradlew.bat"
   },
   "repositoryFileSha256": {
-    "gradle/verification-metadata.xml": "e390d963afe47764482e1bd8dd50ece4457c605a0eddd2ae4cd007b886f2eafb",
-    "gradle/verification-keyring.gpg": "f41406a0206008adc66afa01a0ced60419d2b4d7d1ebffb6893283655466f7f7",
-    "gradle/verification-keyring.keys": "e293144d88a93dcb798d5d806396ab82b23e5876eb2d715a3b14829c7f7c1d58",
+    "gradle/verification-metadata.xml": "b4ea5cfef3e607c25bd2bab9808bc4511f303ea05db464cdabc2cec7c0b92574",
+    "gradle/verification-keyring.gpg": "a1a9238e8258bd64b7ffe8cf7c3b975ab28ecc6539d6706c7df90eba5fa781e1",
+    "gradle/verification-keyring.keys": "62cf03c44390ac0ff1776d5140a5283e3ef3e8718df5442312038a535f9e3de6",
     "gradle/wrapper/gradle-wrapper.jar": "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172",
-    "gradle/wrapper/gradle-wrapper.properties": "cc9996e1b641176fded450c88cecacbb1c06bb7c4e111d2f11f0164af143cfbe"
+    "gradle/wrapper/gradle-wrapper.properties": "89032df14851e71a09ea7eaaffde8c85d3e806cb5365bd747ae9ec843dcae1dd"
   },
   "gitConfiguration": {
     "core.autocrlf": "false (repository-local; required for LF-sensitive test fixtures)"
   },
   "environmentCheck": {
     "script": "docs/research/check-environment.sh",
-    "options": ["--with-gradle", "--repo-root DIR", "--help"],
+    "options": [
+      "--with-gradle",
+      "--repo-root DIR",
+      "--help"
+    ],
     "repoRootBehavior": "Validates the worktree that contains the script by default. Use --repo-root DIR to validate another worktree. Running the script from the primary checkout without --repo-root does not validate a different worktree.",
     "fixtureValidation": {
       "method": "Byte-level inspection with Python 3",
@@ -160,7 +178,10 @@
       ]
     },
     "java17Policy": {
-      "explicitVariables": ["JAVA17_HOME", "FRED_JAVA17_HOME"],
+      "explicitVariables": [
+        "JAVA17_HOME",
+        "FRED_JAVA17_HOME"
+      ],
       "explicitValidation": "Each set variable is validated. Missing directories, directories without bin/java, and JDKs with a major version other than 17 produce a clear WARN diagnostic.",
       "fallbackDiscovery": "After an invalid explicit variable, automatic discovery continues through JAVA_HOME, java on PATH, and standard JDK 17 install locations. Discovery success is reported separately from explicit variable validation.",
       "javaHomeGuidance": "Correction messages use the verified JDK 17 path and never recommend an invalid JAVA17_HOME value.",
@@ -219,19 +240,19 @@
     {
       "id": "FRED-000-F002",
       "title": "Gradle distribution checksum verification not configured",
-      "status": "open; wrapper JAR SHA-256 recorded, distributionSha256Sum absent",
+      "status": "remediated in FRED-001; distributionSha256Sum added and bad-checksum rejection verified; README links target 8.14.5",
       "owner": "FRED-001"
     },
     {
       "id": "FRED-000-F003",
       "title": "Jakarta Activation dependency verification failure in CI not reproduced locally",
-      "status": "open; suspected runner-specific condition",
+      "status": "mitigated in FRED-001; verified signing key added to checked-in keyring; historical CI failure not exactly reproduced but key-server dependency removed",
       "owner": "FRED-001"
     },
     {
       "id": "FRED-000-F004",
       "title": "JaCoCo dependency verification blocks coverage",
-      "status": "open; no valid coverage measurement",
+      "status": "remediated in FRED-001; JaCoCo 0.8.13, OW2, and ASM 9.8 verification material added; coverage baseline generated without exclusions",
       "owner": "FRED-001"
     },
     {
@@ -260,14 +281,14 @@
       "id": "FRED-000Q-F003",
       "title": "Baseline workflow does not run on pull requests",
       "severity": "MEDIUM",
-      "status": "deferred; not implemented in FRED-000R",
+      "status": "remediated in FRED-001; workflow runs on pull_request targeting research/test-baseline and preserves push and manual dispatch",
       "owner": "FRED-001"
     },
     {
       "id": "FRED-000Q-F004",
       "title": "Documentation references a different Gradle patch version",
       "severity": "LOW",
-      "status": "deferred; not implemented in FRED-000R; handle alongside FRED-000-F002 wrapper checksum discrepancy",
+      "status": "remediated in FRED-001; README Gradle documentation links target 8.14.5",
       "owner": "FRED-001"
     }
   ],
@@ -288,8 +309,9 @@
       "org.jacoco.build-0.8.13.pom",
       "ow2-1.5.1.pom"
     ],
-    "coverageStatus": "Blocked by dependency verification; reserved for FRED-001",
-    "dnsRequesterStatus": "Reserved for FRED-002"
+    "coverageStatus": "available in FRED-001 via research-only JaCoCo 0.8.13 init script; coverage-baseline.json records a partial baseline with 14 known failures preserved",
+    "dnsRequesterStatus": "Reserved for FRED-002",
+    "coverageVerificationRemediated": true
   },
   "optionalTools": [
     {
@@ -300,7 +322,10 @@
     },
     {
       "name": "Wireshark/TShark",
-      "commands": ["wireshark", "tshark"],
+      "commands": [
+        "wireshark",
+        "tshark"
+      ],
       "status": "deferred",
       "purpose": "Protocol capture when a protocol assignment needs it; may require privileged capture setup"
     },
@@ -318,7 +343,10 @@
     },
     {
       "name": "XML command-line utilities",
-      "commands": ["xmllint", "xsltproc"],
+      "commands": [
+        "xmllint",
+        "xsltproc"
+      ],
       "status": "deferred",
       "purpose": "Python and JDK XML APIs cover current needs"
     }

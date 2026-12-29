@@ -2,6 +2,8 @@ name: Fred test baseline
 on:
   push:
     branches: [research/test-baseline]
+  pull_request:
+    branches: [research/test-baseline]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,44 +22,30 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/wrapper-validation@v6
-      - name: Configure coverage instrumentation
-        if: matrix.mode == 'coverage'
-        run: |
-          cat > "$RUNNER_TEMP/coverage.gradle" <<'EOF'
-          allprojects { p ->
-              p.pluginManager.withPlugin('java') {
-                  p.pluginManager.apply('jacoco')
-                  p.extensions.getByName('jacoco').toolVersion = '0.8.13'
-                  p.tasks.named('jacocoTestReport') {
-                      reports {
-                          xml.required = true
-                          html.required = true
-                      }
-                  }
-              }
-          }
-          EOF
       - name: Execute existing tests
         timeout-minutes: 95
         run: |
           set -o pipefail
-          args=()
+          args=(--no-daemon --console=plain --stacktrace --dependency-verification=strict)
           if [[ "${{ matrix.mode }}" == coverage ]]; then
-            args+=(-I "$RUNNER_TEMP/coverage.gradle")
+            args+=(-I "docs/research/fred-001-build-integrity/coverage.gradle")
           fi
-          ./gradlew --no-daemon --console=plain --stacktrace "${args[@]}" test 2>&1 | tee test-baseline.log
+          ./gradlew "${args[@]}" test 2>&1 | tee test-baseline.log
       - name: Generate coverage report
         if: always() && matrix.mode == 'coverage'
         timeout-minutes: 10
-        run: ./gradlew --no-daemon --console=plain -I "$RUNNER_TEMP/coverage.gradle" jacocoTestReport
+        run: bash docs/research/fred-001-build-integrity/generate-coverage-report.sh
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: fred-test-baseline-${{ matrix.mode }}
+          retention-days: 30
           path: |
             test-baseline.log
+            **/build/coverage-status.txt
             **/build/test-results/**
             **/build/reports/tests/**
             **/build/reports/jacoco/**
+            **/build/reports/dependency-verification/**
           if-no-files-found: warn

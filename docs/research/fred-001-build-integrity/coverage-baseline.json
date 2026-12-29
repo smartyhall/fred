@@ -1,0 +1,186 @@
+{
+  "campaign": "FRED-001",
+  "sourceRevision": "c785aa1799828984ad377f3895d9d1719175a90f",
+  "sourceRevisionNote": "Production and test Java sources are unchanged from this revision. Coverage was measured in the FRED-001 worktree with FRED-001 build, verification, CI, and documentation changes applied. Resolved class files match the production sources at sourceRevision.",
+  "producerBranch": "research/fred-001-dependency-verification",
+  "instrumentation": {
+    "tool": "JaCoCo",
+    "version": "0.8.13",
+    "initScript": "docs/research/fred-001-build-integrity/coverage.gradle",
+    "initScriptNotes": "Research-only Gradle init script. Adds JaCoCo plugin with toolVersion 0.8.13, XML and HTML reports, and no coverage exclusions.",
+    "reportTask": "jacocoTestReport",
+    "reportFormats": [
+      "XML",
+      "HTML"
+    ],
+    "exclusions": [],
+    "scope": "Main source set classes under src/; test classes are not included in the coverage report."
+  },
+  "measurement": {
+    "command": "./gradlew --no-daemon --console=plain --dependency-verification=strict -I docs/research/fred-001-build-integrity/coverage.gradle test",
+    "reportCommand": "bash docs/research/fred-001-build-integrity/generate-coverage-report.sh",
+    "exitStatus": 1,
+    "exitStatusReason": "14 known baseline failures in freenet.node.DNSRequesterTest; expected and preserved by FRED-001.",
+    "coverageCompleteness": "partial: the suite has 14 known failing tests, so coverage reflects reached code from that run and is not a passing-suite baseline",
+    "testClasses": 170,
+    "tests": 1401,
+    "failures": 14,
+    "errors": 0,
+    "skipped": 0,
+    "failedTestClass": "freenet.node.DNSRequesterTest",
+    "plainVsCoverageOutcomesIdentical": true,
+    "execFile": "build/jacoco/test.exec",
+    "execFileBytes": 217026,
+    "xmlReport": "build/reports/jacoco/test/jacocoTestReport.xml",
+    "xmlReportBytes": 10430690,
+    "htmlReport": "build/reports/jacoco/test/html/index.html",
+    "coverageStatus": "REPORT_GENERATED",
+    "session": {
+      "id": "DeskMate-10-1-d2f7d7f3",
+      "startEpochMs": 1798511746560,
+      "dumpEpochMs": 1798511883484
+    },
+    "execFileSha256": "95397192e7fb189de3e34d90ebf0d09c5a48da8127c749a0ff5bc626c8a9f638",
+    "xmlReportSha256": "456ed33f6802deed48ba22874bca7f2ab549244ecd19a1759f6a4473a75e7f0b"
+  },
+  "totals": {
+    "INSTRUCTION": {
+      "covered": 136631,
+      "missed": 445463,
+      "total": 582094,
+      "percent": 23.47
+    },
+    "BRANCH": {
+      "covered": 10412,
+      "missed": 41577,
+      "total": 51989,
+      "percent": 20.03
+    },
+    "LINE": {
+      "covered": 25460,
+      "missed": 81453,
+      "total": 106913,
+      "percent": 23.81
+    },
+    "COMPLEXITY": {
+      "covered": 6814,
+      "missed": 34473,
+      "total": 41287,
+      "percent": 16.5
+    },
+    "METHOD": {
+      "covered": 3534,
+      "missed": 11537,
+      "total": 15071,
+      "percent": 23.45
+    },
+    "CLASS": {
+      "covered": 721,
+      "missed": 1475,
+      "total": 2196,
+      "percent": 32.83
+    }
+  },
+  "measuredScope": {
+    "packages": 43,
+    "classes": 2374,
+    "sourceFiles": 1108
+  },
+  "knownFailingComponentContribution": {
+    "class": "freenet/node/DNSRequester",
+    "note": "DNSRequesterTest is the only test referencing this class. Partial coverage comes from failed test executions.",
+    "counters": {
+      "INSTRUCTION": {
+        "covered": 93,
+        "missed": 172,
+        "total": 265,
+        "percent": 35.09
+      },
+      "BRANCH": {
+        "covered": 11,
+        "missed": 11,
+        "total": 22,
+        "percent": 50.0
+      },
+      "LINE": {
+        "covered": 24,
+        "missed": 41,
+        "total": 65,
+        "percent": 36.92
+      },
+      "COMPLEXITY": {
+        "covered": 11,
+        "missed": 15,
+        "total": 26,
+        "percent": 42.31
+      },
+      "METHOD": {
+        "covered": 8,
+        "missed": 7,
+        "total": 15,
+        "percent": 53.33
+      },
+      "CLASS": {
+        "covered": 1,
+        "missed": 0,
+        "total": 1,
+        "percent": 100.0
+      }
+    }
+  },
+  "controls": {
+    "missingOrEmptyExecutionData": "generate-coverage-report.sh writes COVERAGE_STATUS=NO_VALID_EXECUTION_DATA and exits 2; it never reports zero coverage.",
+    "tamperedArtifact": "Disposable cache copy with modified pebble-3.1.5.jar failed strict verification with one failed artifact and exit 1.",
+    "wrapperChecksum": "Fresh wrapper home with wrong distributionSha256Sum failed before using the distribution; correct checksum downloaded and unpacked Gradle 8.14.5."
+  },
+  "ciObservation": {
+    "runId": 52439479737,
+    "url": "https://github.com/smartyhall/fred/actions/runs/52439479737",
+    "event": "pull_request",
+    "headSha": "035581cf998045f80fca30a1b12555efe8790667",
+    "overallConclusion": "failure",
+    "conclusionReason": "14 known baseline failures in freenet.node.DNSRequesterTest; expected and preserved",
+    "coverageStatus": "REPORT_GENERATED",
+    "reportStep": "BUILD SUCCESSFUL in 13s",
+    "artifact": {
+      "name": "fred-test-baseline-coverage",
+      "files": 3643,
+      "bytes": 8716236
+    },
+    "testResults": {
+      "testClasses": 170,
+      "tests": 1401,
+      "failures": 14,
+      "errors": 0,
+      "skipped": 0
+    },
+    "sessionId": "runnervmee2he-127b0578",
+    "counters": {
+      "INSTRUCTION": {
+        "covered": 136593,
+        "missed": 445501
+      },
+      "BRANCH": {
+        "covered": 10415,
+        "missed": 41574
+      },
+      "LINE": {
+        "covered": 25443,
+        "missed": 81470
+      },
+      "COMPLEXITY": {
+        "covered": 6813,
+        "missed": 34474
+      },
+      "METHOD": {
+        "covered": 3535,
+        "missed": 11536
+      },
+      "CLASS": {
+        "covered": 723,
+        "missed": 1473
+      }
+    },
+    "note": "CI coverage counters differ slightly from the local baseline because run-specific execution timing differs. The local baseline totals above remain the recorded FRED-001 baseline."
+  }
+}

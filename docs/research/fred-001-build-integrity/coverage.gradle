@@ -1,0 +1,17 @@
+// Research-only JaCoCo instrumentation for Fred characterization runs.
+// Apply with:
+//   ./gradlew -I docs/research/fred-001-build-integrity/coverage.gradle ...
+// Do not apply this script to normal builds or production releases.
+allprojects { p ->
+    p.pluginManager.withPlugin('java') {
+        p.pluginManager.apply('jacoco')
+        p.extensions.getByName('jacoco').toolVersion = '0.8.13'
+        p.tasks.named('jacocoTestReport') {
+            reports {
+                xml.required = true
+                html.required = true
+                csv.required = false
+            }
+        }
+    }
+}
