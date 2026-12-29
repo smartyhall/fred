@@ -1,0 +1,113 @@
+{
+  "campaign": "FRED-001",
+  "baseRevision": "c785aa1799828984ad377f3895d9d1719175a90f",
+  "producerBranch": "research/fred-001-dependency-verification",
+  "dispositionNote": "Producer disposition only. Independent qualification is FRED-001Q and must not treat this file as approval.",
+  "originalFindingDispositions": [
+    {
+      "id": "FRED-000-F002",
+      "title": "Gradle distribution checksum verification not configured",
+      "disposition": "remediated",
+      "summary": "Confirmed distributionSha256Sum was absent while README claimed checksum verification. Added the authoritative Gradle 8.14.5 SHA-256, verified it against the downloaded 138,068,841-byte archive, updated README links to 8.14.5, and verified that a wrong checksum is rejected in an isolated wrapper home."
+    },
+    {
+      "id": "FRED-000-F003",
+      "title": "Jakarta Activation dependency verification failure in CI not reproduced locally",
+      "disposition": "mitigated; root cause not conclusively reproduced",
+      "summary": "At c785aa17 the plain job compiled and ran tests, and a fresh-cache strict compile passed. Artifact hashes and PGP signatures are valid. The signing key 6DD3B8C64EF75253BEB2C53AD908A43FB7EC07AC (primary CAE38BC93D90B852D88465DD3A1959EEF8726006, Eclipse Project for JAF) was trusted by metadata but absent from the checked-in keyring, so fresh caches had to retrieve it from a keyserver. Added the verified public key to eliminate that external key-retrieval dependency. A reproducible historical CI failure was not obtained."
+    },
+    {
+      "id": "FRED-000-F004",
+      "title": "JaCoCo dependency verification blocks coverage",
+      "disposition": "remediated",
+      "summary": "Reproduced the four initial verification failures. Added two scoped trusted keys and verified SHA-256 entries for 17 JaCoCo, OW2, and ASM artifacts, plus the verified public keys. Strict verification passes and JaCoCo XML/HTML coverage is generated without exclusions."
+    },
+    {
+      "id": "FRED-000-F005",
+      "title": "DNSRequesterTest baseline failures",
+      "disposition": "preserved; assigned to FRED-002",
+      "summary": "Not remediated. Plain and coverage full-suite runs both exit 1 with 170 test classes, 1,401 tests, 14 failures, 0 errors, and 0 skipped; all failures are in freenet.node.DNSRequesterTest."
+    },
+    {
+      "id": "FRED-000Q-F001",
+      "title": "CRLF fixture detection false negative",
+      "disposition": "previously remediated in FRED-000R",
+      "summary": "Checker still passes all five LF fixtures at the FRED-001 worktree."
+    },
+    {
+      "id": "FRED-000Q-F002",
+      "title": "Invalid JAVA17_HOME silently ignored",
+      "disposition": "previously remediated in FRED-000R",
+      "summary": "No change in FRED-001."
+    },
+    {
+      "id": "FRED-000Q-F003",
+      "title": "Baseline workflow does not run on pull requests",
+      "disposition": "remediated",
+      "summary": "Workflow now triggers on pull_request targeting research/test-baseline, keeps push and workflow_dispatch, keeps fail-fast false and contents: read, uses no pull_request_target, and uploads diagnostics and coverage reports with 30-day retention."
+    },
+    {
+      "id": "FRED-000Q-F004",
+      "title": "Documentation references a different Gradle patch version",
+      "disposition": "remediated",
+      "summary": "README Gradle documentation links changed from 8.14.3 to 8.14.5; both checked URLs returned HTTP 200."
+    }
+  ],
+  "findings": [
+    {
+      "id": "FRED-001-F001",
+      "title": "Checked-in verification keyring omitted trusted signing keys used by the build",
+      "severity": "MEDIUM",
+      "status": "remediated",
+      "observed": "Metadata trusted Jakarta Activation signing subkey 6DD3B8C64EF75253BEB2C53AD908A43FB7EC07AC and Eclipse EE4J signing subkey AA70C7C433D501636392EC02153E7A3C2B4E5118, but the base keyring had no matching keys. Local Maven Central artifact hashes matched metadata and PGP signatures verified with the retrieved keys.",
+      "cause": "The keyring was incomplete for keys already trusted or referenced by verification metadata. Gradle had to fetch missing keys during dependency verification, which makes fresh-cache builds depend on key-server availability and response behavior. This is supported by evidence but was not reproduced as the exact historical CI failure.",
+      "evidence": "Base keyring 23 primary keys; final keyring 27 primary keys. Added Eclipse Project for JAF (primary CAE38BC93D90B852D88465DD3A1959EEF8726006), Eclipse EE4J Project (primary C3F530A8FDE7926E0F6C71475796E91EE6619C69), JaCoCo signer (primary A413F67D71BEEC23ADD0CE0ACB43338E060CF9FA), and OW2 signer (primary 10F3C7A02ECA55E502BADCF3991EFB94DB91127D). Only verified public keys were added; ignored or unrelated keys were excluded. Cold-cache strict compile and post-change fresh-home focused coverage run passed.",
+      "remediation": "Added four verified public keys to gradle/verification-keyring.keys and gradle/verification-keyring.gpg. Kept strict verification enabled.",
+      "residualRisk": "The historical run 52338046924 failure remains not exactly reproducible. The missing-key dependency is removed for the keys used by the current build."
+    },
+    {
+      "id": "FRED-001-F002",
+      "title": "JaCoCo verification failure scope was larger than the four initially reported artifacts",
+      "severity": "MEDIUM",
+      "status": "remediated",
+      "observed": "Resolving jacocoTestReport also required ASM 9.8 artifacts (asm-bom, asm, asm-commons, asm-tree) and a trusted signer for org.ow2, in addition to JaCoCo 0.8.13 artifacts and org.ow2:ow2:1.5.1.",
+      "cause": "JaCoCo 0.8.13 pulls ASM 9.8 through its dependency management; the OW2 parent POM signer was not covered by a trusted key scoped to org.ow2.",
+      "evidence": "17 artifacts added with manually checked SHA-256 values. All Maven Central SHA-1 files matched downloaded bytes. All JaCoCo PGP signatures verified GOOD with key CB43338E060CF9FA; ow2-1.5.1.pom verified GOOD with key 991EFB94DB91127D; ASM signatures use existing trusted key 5F69AD087600B22C (fingerprint A5BD02B93E7A40482EB1D66A5F69AD087600B22C, scoped to org.ow2.asm). All four JaCoCo jars matched hashes inside the official jacoco-0.8.13.zip whose SHA-256 matched jacoco.org.",
+      "remediation": "Added scoped trusted keys for org.jacoco and org.ow2, added verified public keys, and added SHA-256 entries for all 17 artifacts with origin manually checked.",
+      "residualRisk": "If FRED-002 upgrades JaCoCo or ASM, those new artifacts need fresh provenance checks."
+    },
+    {
+      "id": "FRED-001-F003",
+      "title": "Environment manifest and guide status became stale after FRED-001 changes",
+      "severity": "LOW",
+      "status": "remediated",
+      "observed": "environment-manifest.json recorded old SHA-256 values for wrapper properties, verification metadata, keyring files, and open statuses for findings assigned to FRED-001.",
+      "cause": "FRED-001 intentionally changes those repository files and closes or mitigates assigned findings.",
+      "evidence": "Updated manifest hashes match final files; guide records FRED-001 dispositions and coverage commands.",
+      "remediation": "Updated docs/research/environment-manifest.json and docs/research/environment-guide.md.",
+      "residualRisk": "None identified for this assignment."
+    },
+    {
+      "id": "FRED-001-F004",
+      "title": "Coverage report generation takes about two minutes and must stay separate from test execution",
+      "severity": "INFORMATIONAL",
+      "status": "accepted",
+      "observed": "Local jacocoTestReport generation took 2m03s; the coverage test run took 2m51s on this host.",
+      "cause": "JaCoCo report generation over 1,108 source files and 2,374 class entries is CPU and I/O heavy on the research host.",
+      "evidence": "Coverage report run BUILD SUCCESSFUL in 2m03s; workflow assigns a separate 10-minute step with if: always() and -x test so it uses existing execution data.",
+      "remediation": "Separate report step with its own timeout; script checks for valid build/jacoco/test.exec and reports NO_VALID_EXECUTION_DATA instead of zero coverage.",
+      "residualRisk": "A slow CI runner could still hit the 10-minute report timeout; the status file and artifact upload preserve the failure mode."
+    },
+    {
+      "id": "FRED-001-F005",
+      "title": "Coverage baseline includes partial execution data from 14 known failing tests",
+      "severity": "INFORMATIONAL",
+      "status": "accepted; FRED-002 owns DNSRequesterTest",
+      "observed": "Plain and coverage runs have identical outcomes: 170 test classes, 1,401 tests, 14 failures. Freenet node DNSRequester has 24 of 65 lines and 11 of 22 branches covered, and DNSRequesterTest is the only test that references it.",
+      "cause": "DNSRequesterTest mocks fail under Java 17; some executions still touch parts of DNSRequester before failing.",
+      "evidence": "coverage-baseline.json records the partial-coverage caveat; build/jacoco/test.exec was generated from the full run with exit status 1.",
+      "remediation": "Documented coverage as partial, not complete-suite coverage. FRED-002 remains responsible for the test failures.",
+      "residualRisk": "Coverage numbers will change after FRED-002 changes test behavior, so treat this baseline as time-specific."
+    }
+  ]
+}

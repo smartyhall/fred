@@ -308,11 +308,29 @@ Preserve reports after a run because the next test run replaces them.
 Windows `cmd.exe`/PowerShell equivalents use `.\gradlew.bat` with the same
 arguments.
 
+Coverage-enabled run (research-only JaCoCo `0.8.13`, XML and HTML, no
+exclusions):
+
+```sh
+./gradlew --no-daemon --console=plain --dependency-verification=strict \
+  -I docs/research/fred-001-build-integrity/coverage.gradle test
+bash docs/research/fred-001-build-integrity/generate-coverage-report.sh
+```
+
+Expected coverage-mode result matches the plain suite: 170 test classes, 1,401
+tests, 14 failures, 0 errors, 0 skipped. Report generation uses existing
+`build/jacoco/test.exec` and writes XML/HTML under `build/reports/jacoco/test/`.
+If execution data is missing or empty, the script writes
+`COVERAGE_STATUS=NO_VALID_EXECUTION_DATA` and exits 2; it does not report zero
+coverage. The report is partial because 14 known `DNSRequesterTest` failures
+remain (FRED-002).
+
 ## 7. Known baseline findings and limitations
 
 Findings recorded by FRED-000 use IDs `FRED-000-F001` to `FRED-000-F005`.
 Each finding separates **observed** evidence from a **suspected** cause. An
-unconfirmed cause is not a fact.
+unconfirmed cause is not a fact. FRED-001 dispositions are recorded in
+`docs/research/fred-001-build-integrity/report.md`.
 
 ### FRED-000-F001 — Windows newline sensitivity
 
@@ -395,10 +413,12 @@ distribution download.
 The wrapper download and `--version` succeeded. The published SHA-256 for the
 Gradle 8.14.5 binary distribution is
 `6f74b601422d6d6fc4e1f9a1ab6522f642c2fdcbc15ae33ebd30ba3d7198e854`
-(informational; not configured in this repository).
+(configured as `distributionSha256Sum` in FRED-001).
 
-**Status:** Recorded for FRED-001. Do not change the wrapper properties in an
-environment assignment.
+**Status:** Remediated in FRED-001. `distributionSha256Sum` contains the
+authoritative checksum, README links target 8.14.5, and wrong-checksum
+rejection was verified in an isolated wrapper home. See
+`docs/research/fred-001-build-integrity/report.md`.
 
 ### FRED-000-F003 — Jakarta Activation dependency verification
 
@@ -415,8 +435,11 @@ locally.
 difference in repository resolution or artifact metadata on the CI runner. This
 cause is unconfirmed.
 
-**Status:** Unresolved reproducibility finding for FRED-001. Do not weaken
-dependency verification.
+**Status:** Mitigated in FRED-001. The checked-in keyring was missing the
+trusted signing key used by Jakarta Activation and EE4J; verified public keys
+were added. The historical CI failure was not exactly reproduced. Strict
+dependency verification remains enabled. See
+`docs/research/fred-001-build-integrity/report.md`.
 
 ### FRED-000-F004 — JaCoCo dependency verification blocks coverage
 
@@ -432,8 +455,10 @@ because strict dependency verification rejects four artifacts:
 `jacocoTestReport` exits successfully but is skipped and produces no valid
 coverage data. No line or branch coverage measurement exists for this baseline.
 
-**Status:** Reserve remediation for FRED-001. Do not disable dependency
-verification.
+**Status:** Remediated in FRED-001. Scoped trusted keys and SHA-256 entries for
+JaCoCo 0.8.13, OW2, and ASM 9.8 are checked in; coverage XML and HTML are
+generated under strict verification without exclusions. See
+`docs/research/fred-001-build-integrity/report.md`.
 
 ### FRED-000-F005 — DNSRequesterTest baseline failures
 
@@ -470,10 +495,10 @@ dispositions are:
   and diagnosed. Automatic discovery is preserved as a documented fallback,
   and the `JAVA_HOME` correction message uses the verified JDK 17 path.
 - **FRED-000Q-F003 — baseline workflow does not trigger on pull requests:**
-  assigned to FRED-001. Not changed in FRED-000R.
-- **FRED-000Q-F004 — outdated Gradle documentation links:** assigned to
-  FRED-001 alongside the FRED-000-F002 wrapper checksum discrepancy. Not
-  changed in FRED-000R.
+  remediated in FRED-001. The workflow triggers on pull requests targeting
+  `research/test-baseline` and keeps push and manual dispatch.
+- **FRED-000Q-F004 — outdated Gradle documentation links:** remediated in
+  FRED-001. README links target Gradle 8.14.5.
 
 ### Deferred optional tooling
 
