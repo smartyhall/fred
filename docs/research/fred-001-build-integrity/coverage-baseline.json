@@ -132,5 +132,55 @@
     "missingOrEmptyExecutionData": "generate-coverage-report.sh writes COVERAGE_STATUS=NO_VALID_EXECUTION_DATA and exits 2; it never reports zero coverage.",
     "tamperedArtifact": "Disposable cache copy with modified pebble-3.1.5.jar failed strict verification with one failed artifact and exit 1.",
     "wrapperChecksum": "Fresh wrapper home with wrong distributionSha256Sum failed before using the distribution; correct checksum downloaded and unpacked Gradle 8.14.5."
+  },
+  "ciObservation": {
+    "runId": 52439479737,
+    "url": "https://github.com/smartyhall/fred/actions/runs/52439479737",
+    "event": "pull_request",
+    "headSha": "035581cf998045f80fca30a1b12555efe8790667",
+    "overallConclusion": "failure",
+    "conclusionReason": "14 known baseline failures in freenet.node.DNSRequesterTest; expected and preserved",
+    "coverageStatus": "REPORT_GENERATED",
+    "reportStep": "BUILD SUCCESSFUL in 13s",
+    "artifact": {
+      "name": "fred-test-baseline-coverage",
+      "files": 3643,
+      "bytes": 8716236
+    },
+    "testResults": {
+      "testClasses": 170,
+      "tests": 1401,
+      "failures": 14,
+      "errors": 0,
+      "skipped": 0
+    },
+    "sessionId": "runnervmee2he-127b0578",
+    "counters": {
+      "INSTRUCTION": {
+        "covered": 136593,
+        "missed": 445501
+      },
+      "BRANCH": {
+        "covered": 10415,
+        "missed": 41574
+      },
+      "LINE": {
+        "covered": 25443,
+        "missed": 81470
+      },
+      "COMPLEXITY": {
+        "covered": 6813,
+        "missed": 34474
+      },
+      "METHOD": {
+        "covered": 3535,
+        "missed": 11536
+      },
+      "CLASS": {
+        "covered": 723,
+        "missed": 1473
+      }
+    },
+    "note": "CI coverage counters differ slightly from the local baseline because run-specific execution timing differs. The local baseline totals above remain the recorded FRED-001 baseline."
   }
 }

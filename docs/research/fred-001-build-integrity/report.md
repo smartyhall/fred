@@ -4,7 +4,7 @@
 **Repository:** `smartyhall/fred`  
 **Base revision:** `c785aa1799828984ad377f3895d9d1719175a90f` (`origin/research/test-baseline` after PR #1)  
 **Producer branch:** `research/fred-001-dependency-verification`  
-**Producer status:** implementation and local verification complete; draft PR against `research/test-baseline`; exact final commit and PR URL are recorded in the handoff record and draft PR.  
+**Producer status:** implementation and local verification complete; draft PR #2 (`https://github.com/smartyhall/fred/pull/2`) open against `research/test-baseline`; implementation commit `035581cf998045f80fca30a1b12555efe8790667`; live PR CI run `https://github.com/smartyhall/fred/actions/runs/52439479737` observed (overall failure from 14 expected baseline test failures; coverage report and artifact upload succeeded). The final branch head commit after this CI record is recorded in the handoff.  
 **Disposition:** producer disposition only. Independent qualification is FRED-001Q and must not treat this report, findings, or acceptance matrix as independent approval.
 
 ## 1. Scope and constraints
@@ -231,21 +231,22 @@ Preserved and added properties:
 
 No Gradle user-home cache is added to CI. A fresh cache makes every run verify downloaded artifacts against checked-in metadata and keyrings, avoids cache poisoning and stale verification state, and has acceptable duration for this repository. The tradeoff is repeated downloads on each run.
 
-Live CI behavior for the published draft PR is observed and reported in the handoff and PR; the acceptance matrix records the workflow definition check separately from the live run.
+**Live CI observation (PR #2, commit `035581cf998045f80fca30a1b12555efe8790667`):** `Fred test baseline` run `52439479737` (`https://github.com/smartyhall/fred/actions/runs/52439479737`, event `pull_request`) completed with overall conclusion `failure`. Both matrix jobs compiled under strict verification and ran the full suite; each JUnit artifact has 170 XML files, 1,401 tests, 14 failures, 0 errors, 0 skipped, all failures in `freenet.node.DNSRequesterTest`. The plain job concluded failure from the expected test exit status (1m30s). The coverage job test step concluded failure for the same expected reason; its `Generate coverage report` step succeeded with `BUILD SUCCESSFUL in 13s` and `COVERAGE_STATUS=REPORT_GENERATED`, and its artifact includes JaCoCo XML/HTML and `build/coverage-status.txt`. Artifacts uploaded: `fred-test-baseline-coverage` 3,643 files / 8,716,236 bytes; `fred-test-baseline-plain` 373 files / 379,565 bytes. No dependency-verification failure report was produced because strict verification passed; the workflow still includes the upload path for it. The CI coverage XML session was `runnervmee2he-127b0578` with slightly different counts from the local baseline (covered: 136,593 instructions, 10,415 branches, 25,443 lines); this is expected because run-specific execution timing differs. The existing `Build debian package` workflow for PR #2 run `52439479811` succeeded.
 
 ## 8. New findings
 
 - **FRED-001-F001 (MEDIUM, remediated):** Checked-in keyring omitted trusted signing keys used by the build (Jakarta/JAF and EE4J), and other verification keys required for coverage. Added four verified public keys; removed the key-server dependency for current build keys. Historical CI failure is still not exactly reproduced.
 - **FRED-001-F002 (MEDIUM, remediated):** The original four-artifact JaCoCo failure understated scope. Report resolution also needed ASM 9.8 artifacts and an `org.ow2` trusted key. Added 17 artifact hashes and two scoped trusted keys.
 - **FRED-001-F003 (LOW, remediated):** Environment manifest and guide hashes/statuses were stale after FRED-001 changes; updated.
-- **FRED-001-F004 (INFORMATIONAL, accepted):** Coverage report generation takes about two minutes and stays in a separate step with its own timeout; missing data is reported as unknown, not zero.
+- **FRED-001-F004 (INFORMATIONAL, accepted):** Coverage report generation takes about two to four minutes and stays in a separate step with its own timeout; missing data is reported as unknown, not zero.
 - **FRED-001-F005 (INFORMATIONAL, accepted):** Coverage baseline includes partial execution data from 14 known failing tests. FRED-002 owns the failures.
+- **FRED-001-F006 (INFORMATIONAL, accepted):** PR CI overall conclusion is failure because the 14 known `DNSRequesterTest` baseline failures are preserved. Both jobs still compile, run, upload logs and JUnit results, and coverage mode generates and uploads coverage reports.
 
 Full details and evidence references are in `findings.json`.
 
 ## 9. Acceptance matrix summary
 
-`acceptance-matrix.tsv` records each Phase 6 control and scope requirement. All local controls pass. Workflow definition checks pass. Independent qualification is not performed.
+`acceptance-matrix.tsv` records each Phase 6 control and scope requirement. All local controls pass. Workflow definition checks and the live PR workflow execution pass; the run's overall conclusion is failure only because the 14 known baseline tests fail. Independent qualification is not performed.
 
 ## 10. Limitations, risks, and integration notes
 
@@ -298,4 +299,4 @@ Producer deliverables:
 - `docs/research/fred-001-build-integrity/coverage.gradle`
 - `docs/research/fred-001-build-integrity/generate-coverage-report.sh`
 
-The branch is ready for FRED-001Q independent qualification after the draft PR is opened and CI is observed. Do not merge without independent review and authorization.
+Draft PR #2 is open at `https://github.com/smartyhall/fred/pull/2`. Live PR CI was observed in run `52439479737`; the final branch head after this CI record is recorded in the handoff. The branch is ready for FRED-001Q independent qualification. Do not merge without independent review and authorization.

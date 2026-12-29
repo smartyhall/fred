@@ -108,6 +108,17 @@
       "evidence": "coverage-baseline.json records the partial-coverage caveat; build/jacoco/test.exec was generated from the full run with exit status 1.",
       "remediation": "Documented coverage as partial, not complete-suite coverage. FRED-002 remains responsible for the test failures.",
       "residualRisk": "Coverage numbers will change after FRED-002 changes test behavior, so treat this baseline as time-specific."
+    },
+    {
+      "id": "FRED-001-F006",
+      "title": "PR CI overall conclusion remains failure because known baseline tests fail",
+      "severity": "INFORMATIONAL",
+      "status": "accepted; FRED-002 owns the test failures",
+      "observed": "PR #2 CI run 52439479737 at commit 035581cf99 concluded failure in both matrix jobs. Each job produced 170 JUnit XML files, 1,401 tests, 14 failures, 0 errors, 0 skipped, all in freenet.node.DNSRequesterTest. The coverage report step succeeded and artifacts uploaded.",
+      "cause": "The workflow preserves the genuine test exit status and the repository baseline has 14 known DNSRequesterTest failures. FRED-001 must not remediate those failures.",
+      "evidence": "PR #2 run https://github.com/smartyhall/fred/actions/runs/52439479737; plain artifact 373 files / 379565 bytes; coverage artifact 3643 files / 8716236 bytes; coverage status REPORT_GENERATED; report step BUILD SUCCESSFUL in 13s; Build debian package run 52439479811 succeeded.",
+      "remediation": "No workflow weakening. Diagnostics and coverage artifacts are preserved with if: always(); overall failure accurately reflects the failing baseline tests.",
+      "residualRisk": "CI cannot be green until FRED-002 addresses the DNSRequesterTest failures or a later approved baseline policy changes expected test outcomes."
     }
   ]
 }
